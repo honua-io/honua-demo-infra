@@ -23,6 +23,11 @@ output "cloudfront_domain_name" {
   value       = aws_cloudfront_distribution.demo.domain_name
 }
 
+output "cloudfront_waf_web_acl_arn" {
+  description = "ARN of the CloudFront WAFv2 WebACL attached to demo.honua.io (null unless enable_demo_waf)."
+  value       = var.enable_demo_waf ? aws_wafv2_web_acl.demo[0].arn : null
+}
+
 output "certificate_arn" {
   description = "ACM certificate ARN issued for demo.honua.io."
   value       = aws_acm_certificate.demo.arn

@@ -141,8 +141,11 @@ resource "aws_acm_certificate_validation" "demo_cloudfront" {
 # min_ttl >= default_ttl makes CloudFront hold tile bytes for the full 24 h
 # regardless of the origin's max-age. Error responses are unaffected
 # (4xx/5xx follow the error-caching TTLs, see custom_error_response).
-# Query strings are part of the cache key (?f=json style format switches on
-# the GeoServices/OGC routes return different bytes).
+# Only the format switch (`?f=`) is included in the cache key (`?f=json` style
+# format switches on GeoServices/OGC routes return different bytes). Narrowing
+# from `all` to `whitelist = ["f"]` prevents arbitrary cache-busting query
+# strings (`?cb=...`, `?rand=...`) from fragmenting the edge cache key and
+# fanning misses into Lambda and RDS.
 resource "aws_cloudfront_cache_policy" "tiles" {
   name    = "${var.name_prefix}-${var.environment}-tiles-24h"
   comment = "24h TTL for Honua demo tile/glyph routes"
@@ -164,7 +167,10 @@ resource "aws_cloudfront_cache_policy" "tiles" {
     }
 
     query_strings_config {
-      query_string_behavior = "all"
+      query_string_behavior = "whitelist"
+      query_strings {
+        items = ["f"]
+      }
     }
   }
 }
@@ -511,8 +517,6 @@ resource "aws_cloudfront_function" "pmtiles_rewrite" {
 # ---------------------------------------------------------------------------
 
 resource "aws_cloudfront_distribution" "demo" {
-  #checkov:skip=CKV_AWS_68: WAF cannot attach to an HTTP API Gateway origin; API GW throttling (burst_limit/rate_limit in main.tf) provides rate limiting for this public read-only demo CDN.
-  #checkov:skip=CKV2_AWS_47: No WAF WebACL attached (see CKV_AWS_68 rationale); Log4j AMR rule inapplicable to a CDN fronting a read-only tile/glyph API.
   #checkov:skip=CKV_AWS_310: Demo CDN (API Gateway origin + an S3 origin for static PMTiles); a failover origin would duplicate infra cost for a $23/mo demo environment with no SLA requirement.
   #checkov:skip=CKV_AWS_86: Access logging omitted for a $23/mo public read-only demo CDN; traffic analysis is available via CloudFront real-time metrics.
   #checkov:skip=CKV_AWS_305: No default root object — the distribution proxies an API, not a static website; the root path is handled by the default_cache_behavior passthrough to API Gateway.
@@ -523,6 +527,7 @@ resource "aws_cloudfront_distribution" "demo" {
   price_class     = "PriceClass_100" # NA + EU edges are plenty for a demo
   http_version    = "http2and3"
   is_ipv6_enabled = true
+  web_acl_id      = var.enable_demo_waf ? aws_wafv2_web_acl.demo[0].arn : null
 
   origin {
     origin_id   = "honua-api-gateway"
