@@ -81,6 +81,23 @@ variable "route_demo_dns_to_cloudfront" {
   default     = true
 }
 
+variable "enable_demo_waf" {
+  description = "Attach a GIS-safe CloudFront WAFv2 WebACL (us-east-1, scope = CLOUDFRONT) to the demo.honua.io distribution for per-IP edge rate limiting and AWS managed-rule baseline protection."
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit_per_5min" {
+  description = "Per-IP 5-minute request ceiling enforced by the CloudFront WAFv2 rate-based rule. 2000 accommodates MapLibre tile bursts and CI sample suites while blocking flood scraping."
+  type        = number
+  default     = 2000
+
+  validation {
+    condition     = var.waf_rate_limit_per_5min >= 100 && var.waf_rate_limit_per_5min <= 20000000
+    error_message = "waf_rate_limit_per_5min must be between 100 and 20000000 (AWS WAFv2 rate-based rule bounds)."
+  }
+}
+
 variable "tags" {
   description = "Additional tags applied to all resources."
   type        = map(string)
