@@ -464,8 +464,8 @@ most tile-burst traffic before it ever reaches the API Gateway throttles.
 | `HONUA_SERVE_STAC_DEMO` | `true` — STAC demo catalog enabled |
 | `MultiTenancy__Enabled` | `true` (server default; not emitted, Lambda 4096-byte env budget, see main.tf) |
 | `MultiTenancy__DefaultTenantId` | `public` (server default; not emitted) |
-| `RateLimiting__Enabled` | `true` — process-local fixed-window limiting without Redis |
-| `RateLimiting__GlobalRequestsPerMinute` | `60` per tenant/user/API-key/IP partition |
+| `RateLimiting__General__Enabled` | `true` — general request limiting, process-local fixed window without Redis (off by default in the server) |
+| `RateLimiting__General__GlobalRequestsPerMinute` | `300` per tenant/user/API-key/IP partition |
 | `Geoprocessing__Executors__MaxArtifactBytes` | `1048576` (1 MiB public-demo ceiling) |
 | `HostValidation__AllowedHosts__1` | `demo.honua.io` |
 | `Security__RequestSecretReferences__AllowedSecretReferencePrefixes__0` | `aws:secretsmanager:<connection-string secret ARN>` (from `module.honua.db_connection_secret_arn`) |
