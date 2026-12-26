@@ -127,7 +127,7 @@ All admin endpoints are gated by `X-API-Key: $HONUA_DEMO_API_KEY`.
 
 `POST /api/v1/admin/metadata/releases/operations`
 
-In the authorized [API explorer](../../reference/openapi-and-explorer.md), run `POST /api/v1/admin/metadata/releases/operations` with this body:
+In the authorized [API explorer](https://github.com/honua-io/honua-server/blob/trunk/docs/reference/openapi-and-explorer.md), run `POST /api/v1/admin/metadata/releases/operations` with this body:
 
 ```json
 {
@@ -150,7 +150,7 @@ then walks the additive stages.
 
 `GET /api/v1/admin/metadata/releases/{packageId}/operation` (reconciles on read)
 
-> Use the [API explorer](../../reference/openapi-and-explorer.md) for `GET /api/v1/admin/metadata/releases/demo-b-add-owner-email/operation`.
+> Use the [API explorer](https://github.com/honua-io/honua-server/blob/trunk/docs/reference/openapi-and-explorer.md) for `GET /api/v1/admin/metadata/releases/demo-b-add-owner-email/operation`.
 
 Poll until terminal. With fault injection armed the Smoke gate fails and the
 operation lands at:
@@ -186,7 +186,7 @@ governed create path). It never auto-mutates: re-submission is human-approved.
 
 Programmatic detect (what the harness asserts on) — the same JSON the tool reads:
 
-> Use the [API explorer](../../reference/openapi-and-explorer.md) for `GET /api/v1/admin/metadata/releases/demo-b-add-owner-email/operation`.
+> Use the [API explorer](https://github.com/honua-io/honua-server/blob/trunk/docs/reference/openapi-and-explorer.md) for `GET /api/v1/admin/metadata/releases/demo-b-add-owner-email/operation`.
 
 ### 4. Disarm fault injection (clean up after the take)
 

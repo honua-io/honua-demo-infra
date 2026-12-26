@@ -14,7 +14,7 @@ reprojected to EPSG:4326 (vectors) / EPSG:3857 (rasters) with GDAL
 
 ## Vector layers (PostGIS tables, FeatureServer + OGC API Tiles MVT)
 
-Pipeline per layer: ArcGIS REST → ogr2ogr (Maui Nui bbox `-spat`, reproject,
+Pipeline per layer: GeoServices REST → ogr2ogr (Maui Nui bbox `-spat`, reproject,
 `-makevalid`, FlatGeobuf) → S3 staging (`staging-nui/`, ContentType
 `application/flatgeobuf` — the import MIME allowlist rejects S3's default
 `binary/octet-stream`) → `POST /api/v1/admin/import/upload-url`
@@ -35,7 +35,7 @@ old extent. The raster availability stubs (`maui_*_meta` + their features
 rows, layers 7–9) carry the coverage bbox and were updated to the Maui Nui
 envelope.
 
-| Service (and OGC collection) | FeatureServer layer | Features (Maui Nui) | Source (geodata.hawaii.gov ArcGIS REST) | Vintage | License |
+| Service (and OGC collection) | FeatureServer layer | Features (Maui Nui) | Source (geodata.hawaii.gov GeoServices REST) | Vintage | License |
 |---|---|---|---|---|---|
 | maui-parcels | /rest/services/maui-parcels/FeatureServer/1 | 51,245 | ParcelsZoning/MapServer/30 "Maui County Parcels" | county data May 2025 | Public domain (Hawaii Statewide GIS / County of Maui) |
 | maui-zoning | /rest/services/maui-zoning/FeatureServer/2 | 3,274 | ParcelsZoning/MapServer/33 "County Zoning - County of Maui" | July 2025 | Public domain (County of Maui) |
@@ -48,7 +48,7 @@ envelope.
 Processing notes:
 - Flood simplified `-simplify 0.000005`; SLR fetched with server-side
   `maxAllowableOffset=0.00002` + `geometryPrecision=6` and 1-feature pages
-  (the full statewide multipolygons overflow the ArcGIS JSON writer), then
+  (the full statewide multipolygons overflow the GeoServices REST JSON writer), then
   `-simplify 0.00002` (~2 m).
 - The Honua file-import writes `imported_<table>` (id, properties JSONB,
   geometry); flattened tables (`maui_parcels` etc.) expose label/popup fields
