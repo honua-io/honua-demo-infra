@@ -61,26 +61,25 @@ echo "== Demo B safe-rollback sequence =="
 echo "base=${BASE} target=${TARGET_ENVIRONMENT} package=${PACKAGE_ID} resource=${RESOURCE_ID} field=${NEW_FIELD}"
 
 # ---- 1. Submit the additive layer change (+ optional ETL) --------------------
-populate_field=""
-if [[ -n "${ETL_WORKLOAD}" ]]; then
-  populate_field=", \"dataPopulateWorkloadId\": \"${ETL_WORKLOAD}\""
-fi
-
-submit_body=$(cat <<JSON
-{
-  "packageId": "${PACKAGE_ID}",
-  "targetEnvironment": "${TARGET_ENVIRONMENT}",
-  "resourceSemanticId": "${RESOURCE_ID}",
-  "newFieldName": "${NEW_FIELD}",
-  "newFieldType": "${NEW_FIELD_TYPE}"${populate_field},
-  "reason": "Demo B: additive layer evolution with reversible rollback",
-  "idempotencyKey": "${PACKAGE_ID}"
-}
-JSON
-)
+submit_body=$(jq -n \
+  --arg packageId "${PACKAGE_ID}" \
+  --arg targetEnvironment "${TARGET_ENVIRONMENT}" \
+  --arg resourceSemanticId "${RESOURCE_ID}" \
+  --arg newFieldName "${NEW_FIELD}" \
+  --arg newFieldType "${NEW_FIELD_TYPE}" \
+  --arg etlWorkload "${ETL_WORKLOAD}" \
+  '{
+    packageId: $packageId,
+    targetEnvironment: $targetEnvironment,
+    resourceSemanticId: $resourceSemanticId,
+    newFieldName: $newFieldName,
+    newFieldType: $newFieldType,
+    reason: "Demo B: additive layer evolution with reversible rollback",
+    idempotencyKey: $packageId
+  } + (if $etlWorkload != "" then {dataPopulateWorkloadId: $etlWorkload} else {} end)')
 
 echo "-- submit POST ${OP_URL}/operations"
-submit_resp=$(curl -s -w '\n%{http_code}' -X POST "${OP_URL}/operations" \
+submit_resp=$(curl -s --connect-timeout 10 --max-time 60 -w '\n%{http_code}' -X POST "${OP_URL}/operations" \
   "${AUTH[@]}" -H 'Content-Type: application/json' -d "${submit_body}")
 submit_code=$(tail -n1 <<<"${submit_resp}")
 submit_json=$(sed '$d' <<<"${submit_resp}")
@@ -96,9 +95,14 @@ echo "submitted operationId=${operation_id} status=$(jq -r '.status // "?"' <<<"
 # ---- 2. Poll the lifecycle until terminal (reconciles on read) ---------------
 terminal_json=""
 for ((attempt = 1; attempt <= POLL_ATTEMPTS; attempt++)); do
-  op_json=$(curl -s "${OP_URL}/${PACKAGE_ID}/operation" "${AUTH[@]}")
-  status=$(jq -r '.status // "unknown"' <<<"${op_json}")
-  stage=$(jq -r '.metadataRelease.currentStage // "unknown"' <<<"${op_json}")
+  op_json=$(curl -fsS --connect-timeout 10 --max-time 60 "${OP_URL}/${PACKAGE_ID}/operation" "${AUTH[@]}" 2>/dev/null || true)
+  if [[ -z "${op_json}" ]]; then
+    echo "  poll ${attempt}/${POLL_ATTEMPTS}: transient empty/failed response"
+    sleep "${POLL_INTERVAL_SECS}"
+    continue
+  fi
+  status=$(jq -r '.status // "unknown"' <<<"${op_json}" 2>/dev/null || echo "unknown")
+  stage=$(jq -r '.metadataRelease.currentStage // "unknown"' <<<"${op_json}" 2>/dev/null || echo "unknown")
   echo "  poll ${attempt}/${POLL_ATTEMPTS}: status=${status} stage=${stage}"
   case "${status}" in
     Succeeded|Failed|RolledBack|ManualInterventionRequired)

@@ -22,6 +22,8 @@ set -uo pipefail
 BASE="${BASE:-https://demo.honua.io}"
 SECRET_ID="${HONUA_DEMO_SECRET_ID:-honua-demo-demo/admin-password}"
 FAIL=0
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
 hr()  { printf '%s\n' "------------------------------------------------------------"; }
 ok()  { printf '  [OK]   %s\n' "$1"; }
@@ -38,7 +40,7 @@ if [ -z "$API_KEY" ]; then
   echo "         Key-gated beats (2b, 3, 6) will be skipped."
 fi
 
-code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+code() { curl -s --connect-timeout 10 --max-time 60 -o /dev/null -w '%{http_code}' "$@"; }
 
 echo "Demo B probes against: $BASE"
 hr
@@ -53,7 +55,7 @@ hr
 
 # ── Beat 2: security posture ────────────────────────────────────────────────
 echo "Beat 2  Security headers + TLS + admin gate"
-HDRS=$(curl -sI "$BASE/")
+HDRS=$(curl -sI --connect-timeout 10 --max-time 60 "$BASE/")
 for h in 'strict-transport-security' 'x-frame-options: deny' 'cross-origin-opener-policy' 'x-content-type-options: nosniff' 'referrer-policy'; do
   if grep -qi "$h" <<<"$HDRS"; then ok "header present: $h"; else bad "header MISSING: $h"; fi
 done
@@ -68,16 +70,16 @@ hr
 # ── Beat 3: telemetry / observability ───────────────────────────────────────
 echo "Beat 3  Telemetry (Prometheus + admin metrics API)"
 if [ -n "$API_KEY" ]; then
-  curl -s -H "X-API-Key: $API_KEY" "$BASE/metrics" -o /tmp/demob_metrics.$$ 2>/dev/null
-  if grep -q 'honua_lambda_memory_limit' /tmp/demob_metrics.$$ 2>/dev/null; then
+  curl -s --connect-timeout 10 --max-time 60 -H "X-API-Key: $API_KEY" "$BASE/metrics" -o "$TMP_DIR/metrics" 2>/dev/null
+  if grep -q 'honua_lambda_memory_limit' "$TMP_DIR/metrics" 2>/dev/null; then
     ok "Prometheus exposes honua_lambda_* (proves Lambda runtime)"
-    grep -m1 'honua_lambda_memory_limit' /tmp/demob_metrics.$$ | sed 's/^/         /'
+    grep -m1 'honua_lambda_memory_limit' "$TMP_DIR/metrics" | sed 's/^/         /'
   else
     bad "honua_lambda_* metric not found in /metrics"
   fi
   H=$(code -H "X-API-Key: $API_KEY" "$BASE/api/v1/metrics/health")
   [ "$H" = "200" ] && ok "/api/v1/metrics/health -> 200" || bad "/api/v1/metrics/health -> $H (want 200)"
-  rm -f /tmp/demob_metrics.$$
+  rm -f "$TMP_DIR/metrics"
 else
   echo "  (skipped — no API key)"
 fi
@@ -85,15 +87,15 @@ hr
 
 # ── Render + query (proves the demo actually serves data) ───────────────────
 echo "Render + query smoke (maui-roads)"
-PNG=$(curl -s -o /tmp/demob_map.$$ -w '%{http_code}' \
+PNG=$(curl -s --connect-timeout 10 --max-time 60 -o "$TMP_DIR/map" -w '%{http_code}' \
   "$BASE/rest/services/maui-roads/MapServer/export?bbox=-156.7,20.7,-156.3,21.0&size=400,400&format=png&f=image")
-if [ "$PNG" = "200" ] && file /tmp/demob_map.$$ 2>/dev/null | grep -qi png; then
-  ok "MapServer export -> 200 PNG ($(file -b /tmp/demob_map.$$ 2>/dev/null))"
+if [ "$PNG" = "200" ] && file "$TMP_DIR/map" 2>/dev/null | grep -qi png; then
+  ok "MapServer export -> 200 PNG ($(file -b "$TMP_DIR/map" 2>/dev/null))"
 else
   bad "MapServer export -> $PNG (want a 200 PNG)"
 fi
-rm -f /tmp/demob_map.$$
-CNT=$(curl -s "$BASE/rest/services/maui-roads/FeatureServer/3/query?where=1%3D1&returnCountOnly=true&f=json")
+rm -f "$TMP_DIR/map"
+CNT=$(curl -s --connect-timeout 10 --max-time 60 "$BASE/rest/services/maui-roads/FeatureServer/3/query?where=1%3D1&returnCountOnly=true&f=json")
 echo "  FeatureServer count query: $CNT"
 grep -q '"count"' <<<"$CNT" && ok "FeatureServer query returns a count" || bad "FeatureServer query did not return a count"
 hr
@@ -103,7 +105,7 @@ echo "Beat 6  Deploy-control preflight (server actuation surface)"
 if [ -n "$API_KEY" ]; then
   PF_NOKEY=$(code "$BASE/api/v1/admin/deploy/preflight")
   [ "$PF_NOKEY" = "401" ] && ok "deploy/preflight without key -> 401" || bad "deploy/preflight without key -> $PF_NOKEY (want 401)"
-  PF=$(curl -s -H "X-API-Key: $API_KEY" "$BASE/api/v1/admin/deploy/preflight")
+  PF=$(curl -s --connect-timeout 10 --max-time 60 -H "X-API-Key: $API_KEY" "$BASE/api/v1/admin/deploy/preflight")
   echo "  $PF"
   grep -q 'readyForCoordinatedDeploy' <<<"$PF" && ok "preflight returned coordination readiness" || bad "preflight payload unexpected"
 else
