@@ -27,7 +27,7 @@ clean local honua-server checkout containing both commits.
 
 ```bash
 export AWS_REGION=us-west-2
-export REGISTRY=585192672263.dkr.ecr.us-west-2.amazonaws.com
+export REGISTRY=123456789012.dkr.ecr.us-west-2.amazonaws.com
 export IMAGE="$REGISTRY/honua-server@sha256:e4844922ee698dd8898beff6bdfd5479e95f75be660a5e89607822fbec64d532"
 export SERVER_COMMIT=6ad71ac701ca709ec671afd09257217e8d17a149
 export FIX_COMMIT=8e162e46476191297b5ad03b8a523c322742d8b3

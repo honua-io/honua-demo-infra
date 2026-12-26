@@ -304,7 +304,7 @@ here — but do not "tidy" it into a SG-reference rule.
 #### Historical resource and import record
 
 The demo's remote tfstate **is live and readable**: `versions.tf` carries an
-active `backend "s3"` block (bucket `honua-tfstate-585192672263`, key
+active `backend "s3"` block (bucket `honua-tfstate-123456789012`, key
 `demo/aws-demo/terraform.tfstate`, region `us-east-1` — the BUCKET's region,
 deliberately different from the demo's `us-west-2`), with S3-native locking via
 `use_lockfile`. `terraform init` + `terraform plan` against live work from this

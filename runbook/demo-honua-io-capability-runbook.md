@@ -22,7 +22,7 @@ four product pillars. It covers two separable tracks:
 > enablement** on the deployed demo. The only server code change shipped alongside this
 > runbook is a fix for the `release-packages` admin API (see *Prerequisites*).
 
-Account context (from #1688 recon): AWS `585192672263`, `us-west-2`, compute is Lambda
+Account context (from #1688 recon): AWS `123456789012`, `us-west-2`, compute is Lambda
 `honua-demo-demo-honua`; the demo DB is reachable only in-VPC via the bootstrap Lambda
 `honua-demo-demo-postgis-bootstrap` (accepts `{"statements":[...]}` / `{"query":"..."}`).
 
@@ -350,7 +350,7 @@ client pages.
 no secret material lands in the Lambda config:
 
 ```
-Licensing__LicenseContent=aws:secretsmanager:arn:aws:secretsmanager:us-west-2:585192672263:secret:honua-demo-demo/license
+Licensing__LicenseContent=aws:secretsmanager:arn:aws:secretsmanager:us-west-2:123456789012:secret:honua-demo-demo/license
 Licensing__TrustedKeys__honua-demo-2026q2=base64url:<public-key-from-keygen>
 ```
 
@@ -689,7 +689,7 @@ recorded in the runbook").
 ## Studio AI (Bedrock BYOM) — pilot rehearsal enablement (#9, honua-server#3000)
 
 Live AI generation in Honua Studio on the demo, backed by Amazon Bedrock in the demo's
-own account (`585192672263`) — bring-your-own-model, no third-party API key: the
+own account (`123456789012`) — bring-your-own-model, no third-party API key: the
 server's Studio AI proxy `bedrock` provider authenticates via the Lambda execution
 role, so no secret is staged anywhere for this feature.
 

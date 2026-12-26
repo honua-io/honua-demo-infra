@@ -68,7 +68,7 @@ only provisions and operates the AWS resources the demo runs on.
 
 | | |
 |---|---|
-| Bucket | `honua-tfstate-585192672263` |
+| Bucket | `honua-tfstate-123456789012` |
 | Key | `demo/aws-demo/terraform.tfstate` |
 | Region | `us-east-1` (the bucket's region — deliberately different from the demo's own `us-west-2`) |
 | Locking | S3-native conditional-write locking (`use_lockfile`, Terraform >= 1.10) |
