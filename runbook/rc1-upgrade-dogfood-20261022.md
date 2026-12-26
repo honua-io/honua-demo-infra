@@ -28,7 +28,7 @@ as the cloud target for the AI journey.
 | RDS recovery points | automated daily 07:25 UTC (10-18 to 10-22) and manual `honua-demo-stac-3384-features-12cf791316b8` (2026-09-16) | `aws rds describe-db-snapshots` |
 | Redis | NOT deployed. `enable_redis = true` in `demo.tfvars` but the ElastiCache group, subnet group, SG and `honua-demo-demo/redis-connection` secret do not exist yet (they are in the terraform plan as creates). | terraform plan |
 | STAC | `/stac/collections/90810/items` 200 and `POST /stac/search` 200 (the 3384 outage is functionally recovered) | curl |
-| Terraform state | S3 `honua-tfstate-585192672263`, key `demo/aws-demo/terraform.tfstate`; module `honua-iac` pinned at `7abdb07c85c7` | `versions.tf`, `main.tf` |
+| Terraform state | S3 `honua-tfstate-123456789012`, key `demo/aws-demo/terraform.tfstate`; module `honua-iac` pinned at `7abdb07c85c7` | `versions.tf`, `main.tf` |
 
 ### Services the manifest promises (`manifest/demo-services.v1.json` v1.3.0 in trunk; the published copy at https://demo.honua.io/demo-services.v1.json is still v1.2.0)
 
@@ -63,7 +63,7 @@ Commands run (read-only, `-lock=false`, plan files kept out of the repo):
 
     export TF_VAR_honua_admin_password="$(aws secretsmanager get-secret-value --region us-west-2 \
       --secret-id honua-demo-demo/admin-password --query SecretString --output text)"
-    ECR=585192672263.dkr.ecr.us-west-2.amazonaws.com/honua-server
+    ECR=123456789012.dkr.ecr.us-west-2.amazonaws.com/honua-server
     terraform init -input=false
     terraform plan -input=false -lock=false -var-file=demo.tfvars -var "honua_image=$ECR@sha256:d97baf44...b7522" # baseline, current image
     terraform plan -input=false -lock=false -var-file=demo.tfvars -var "honua_image=$ECR:nightly-lambda-aot-7a29ce0-arm64"  # placeholder
@@ -104,7 +104,7 @@ All commands from `stacks/aws` unless noted. `export AWS_PAGER=""; R=us-west-2; 
     aws rds wait db-snapshot-available --region $R --db-snapshot-identifier $SNAP
     aws rds describe-db-snapshots --region $R --db-snapshot-identifier $SNAP --query 'DBSnapshots[0].[Status,Encrypted,Engine,EngineVersion,AllocatedStorage]'
 
-Expected 5-15 min for 20 GB. Do not continue until `available`. Tag the snapshot `Purpose=rc1-upgrade-rollback`. If D2 selects `pg_dump`: launch the ephemeral SSM host, `pg_dump -Fc` the `honua` DB using the secret `honua-demo-demo/connection-string`, upload to `s3://honua-demo-data-585192672263/backups/`, record the sha256, terminate the host.
+Expected 5-15 min for 20 GB. Do not continue until `available`. Tag the snapshot `Purpose=rc1-upgrade-rollback`. If D2 selects `pg_dump`: launch the ephemeral SSM host, `pg_dump -Fc` the `honua` DB using the secret `honua-demo-demo/connection-string`, upload to `s3://honua-demo-data-123456789012/backups/`, record the sha256, terminate the host.
 
 ### 5.2 Read the schema journal and classify the pending set
 
@@ -214,7 +214,7 @@ Approved: (a) backup is an RDS manual snapshot named `rc1-pre-upgrade-<date>` ta
 ### 9.3 Commands (nothing below has been run)
 
     export AWS_PAGER=""; R=us-west-2; F=honua-demo-demo-honua; DATE=$(date -u +%Y%m%d)
-    IMG=585192672263.dkr.ecr.us-west-2.amazonaws.com/honua-server@sha256:<final-amd64-lambda-aot-digest>
+    IMG=123456789012.dkr.ecr.us-west-2.amazonaws.com/honua-server@sha256:<final-amd64-lambda-aot-digest>
     PROOF=$HOME/.honua-runtime-proof/rc1-upgrade-20261022; mkdir -p $PROOF
     # 0 pre-stage rollback (do not run until needed) and baseline
     ROLLBACK="aws lambda update-alias --function-name $F --name live --function-version 42 --region $R"
@@ -257,7 +257,7 @@ Live `maui-sea-level-rise` returns 1537 features (matches the 2026-09-16 recover
 
 The applied terraform state already contains the stac-seed-gate resources (`aws_iam_role.github_stac_seed_receipt`, `aws_lambda_function.stac_seed_receipt`, ...) and `terraform output` returns both values (names/ARNs, not secrets):
 
-- `stac_seed_receipt_github_role_arn` -> repo variable `HONUA_DEMO_STAC_RECEIPT_ROLE_ARN` (`arn:aws:iam::585192672263:role/honua-demo-demo-github-stac-receipt`)
+- `stac_seed_receipt_github_role_arn` -> repo variable `HONUA_DEMO_STAC_RECEIPT_ROLE_ARN` (`arn:aws:iam::123456789012:role/honua-demo-demo-github-stac-receipt`)
 - `stac_seed_receipt_function_name` -> repo variable `HONUA_DEMO_STAC_RECEIPT_FUNCTION_NAME` (`honua-demo-demo-stac-seed-receipt`)
 
 Set with `gh variable set <NAME> -R honua-io/honua-demo-infra --body <value>`. Whether the role's trust policy admits this repo's trunk is verified by the first dispatched canary run, not assumed.
@@ -274,8 +274,8 @@ Follow the release repo's rule (release#282): never `docker pull/tag/push` (re-e
     # 2 does an amd64 lambda-aot variant exist for the sha at all? check before anything else
     aws ecr describe-images --repository-name honua-server --region us-west-2 --query "imageDetails[?contains(to_string(imageTags),'$S7')].imageTags" --output json
     # 3 mirror by bytes, then compare config + layers to the source (as e2e-cloud-aws.yml does)
-    aws ecr get-login-password --region us-west-2 | crane auth login --username AWS --password-stdin 585192672263.dkr.ecr.us-west-2.amazonaws.com
-    crane copy "$SRC" 585192672263.dkr.ecr.us-west-2.amazonaws.com/honua-server:rc-$REL-lambda-aot-$S7-amd64
+    aws ecr get-login-password --region us-west-2 | crane auth login --username AWS --password-stdin 123456789012.dkr.ecr.us-west-2.amazonaws.com
+    crane copy "$SRC" 123456789012.dkr.ecr.us-west-2.amazonaws.com/honua-server:rc-$REL-lambda-aot-$S7-amd64
     aws ecr describe-images --repository-name honua-server --region us-west-2 --image-ids imageTag=rc-$REL-lambda-aot-$S7-amd64 --query 'imageDetails[0].imageDigest' --output text   # this digest is IMG
 
 Architecture ruling (coordinator, 2026-10-22): the demo function moves to x86_64 to match the release's `awsLambdaArchitecture: x86_64` Lambda GA target. The `main.tf` change is a separate PR (`lambda_architectures = ["x86_64"]`, `gp_batch_cpu_architecture = "X86_64"`) and must merge before the section 5.5 apply. Consequences: (1) `honua_image` must be an amd64 image, an arm64 one fails at apply; (2) `update-function-code` in 9.3 step 3 must pass `--architectures x86_64` (the `$LATEST` architecture must be switched together with the image); (3) published `:42` stays arm64 and immutable, so the alias rollback to :42 still works; (4) the architecture switch is not undoable on `$LATEST` without another image swap, so a rollback never needs to touch `$LATEST`.
@@ -285,7 +285,7 @@ Architecture ruling (coordinator, 2026-10-22): the demo function moves to x86_64
 ### 10.1 Contract approval, recorded before the migration invoke
 
 - Time: 2026-10-22T11:18Z (migration invoke started 11:18:33Z). Snapshot taken before any change: `rc1-pre-upgrade-20261022`, available, encrypted, PostgreSQL 15.17, created 2026-10-22T11:06:16Z.
-- Image: `585192672263.dkr.ecr.us-west-2.amazonaws.com/honua-server@sha256:add1ed04c09de41da9d9fb7e631bd06b780143badee7c1fda9c8d9df036ea216` (tag `rc-2026.1-rc.1-lambda-aot-4709145-amd64`, revision 4709145cb5a4).
+- Image: `123456789012.dkr.ecr.us-west-2.amazonaws.com/honua-server@sha256:add1ed04c09de41da9d9fb7e631bd06b780143badee7c1fda9c8d9df036ea216` (tag `rc-2026.1-rc.1-lambda-aot-4709145-amd64`, revision 4709145cb5a4).
 - Gate probe: version 44 (same image, `HONUA_SKIP_MIGRATIONS=false`, timeout 900, no approval) invoked once on `staging` at 11:17:36Z with reserved concurrency 1. The gate refused cleanly before applying anything and printed the expected one-shot nonce. No data was changed by that invocation.
 - Computed approval nonce: `HONUA_APPROVE_CONTRACT_MIGRATIONS=cdbcc0afc96cae7f`.
 - The 12 pending ContractAnnotated scripts the nonce binds (the engine's list; my offline classifier run counted one more, `109_AdoptConfiguredGuardedSchema`, which is only included when `Database:Schema` is not the default):

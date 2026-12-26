@@ -1,7 +1,7 @@
 # demo.honua.io — Maui Nui seed-data manifest
 
 Seeded 2026-06-12 against the live demo stack (Lambda `honua-demo-demo-honua`,
-RDS db.t4g.small PostGIS 3.4.3, S3 `honua-demo-data-585192672263`). The demo
+RDS db.t4g.small PostGIS 3.4.3, S3 `honua-demo-data-123456789012`). The demo
 page contract is `assets/demo/layers.json` in honua-site (updated in the same
 change set, branch `demo/seed-contract-sync`).
 
@@ -99,7 +99,7 @@ DB-side raster post-processing (postgis-bootstrap Lambda maintenance mode):
   256-px rows + the ST_ConvexHull GiST index mean a tile request touches only
   the few DB tiles it intersects.
 
-## Basemap + glyphs (S3 `honua-demo-data-585192672263`)
+## Basemap + glyphs (S3 `honua-demo-data-123456789012`)
 
 | Artifact | Key | Source | Serving |
 |---|---|---|---|
