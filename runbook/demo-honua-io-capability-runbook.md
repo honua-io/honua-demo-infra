@@ -45,7 +45,7 @@ The 2026-07-24 ops round supersedes the two remaining open items in the table be
   earlier; 090 (`AddStudioContentItemOwner`) + 091 (`RenormalizeGeocodeReferenceSearchText`)
   applied 2026-08-12 after the serving v39 code (2026-08-09 deploy) shipped ahead of the
   schema — `POST /api/v1/studio/package-drafts` had been 500ing on the missing
-  `owner_id` column (42703), failing the honua-studio nightly live smoke for 9 nights.
+  `owner_id` column (42703), failing the former `honua-studio` (now archived, ADR-0081) nightly live smoke for 9 nights.
   Verified fixed: live-demo-smoke run 31610198250 green. Lesson repeated: a versioned
   deploy does NOT run migrations; pair every image publish that carries new
   `Honua.Server.Migrations` scripts with this out-of-band DbUp invoke.
@@ -226,7 +226,7 @@ two collections without duplicating features or publications.
 
 ### Verify (REQ-001)
 
-Open `https://demo.honua.io/stac/collections` in a browser and confirm it contains at least two collections, including `90810` and `90820`. Then use the [API explorer workflow](../../reference/openapi-and-explorer.md) for `POST /stac/search` with `{"bbox":[-156.70,20.60,-156.30,20.96],"collections":["90810"]}` and confirm the response contains features.
+Open `https://demo.honua.io/stac/collections` in a browser and confirm it contains at least two collections, including `90810` and `90820`. Then use the [API explorer workflow](https://github.com/honua-io/honua-server/blob/trunk/docs/reference/openapi-and-explorer.md) for `POST /stac/search` with `{"bbox":[-156.70,20.60,-156.30,20.96],"collections":["90810"]}` and confirm the response contains features.
 
 Acceptance: Imagery & Terrain Studio (`demo-imagery-terrain.html`) shows a live STAC
 catalog instead of the bundled sample lane.
@@ -297,7 +297,7 @@ A Pro license unblocks the three remaining Pro-gated demo areas. Entitlement key
 | Reverse geocoding    | `geocoding.reverse`                   | Pro         |
 | Geocoding failover   | `geocoding.failover`                  | Pro         |
 
-> Editing note: only the **Esri GeoServices FeatureServer** write surface
+> Editing note: only the **GeoServices REST FeatureServer** write surface
 > (`applyEdits`) is Pro (`editing.featureserver-edits`). Editing via the **open
 > protocols** (OGC API Features mutations, WFS-T, OData CRUD/`$batch`, gRPC) is
 > Community and ungated. The editing demo exercises the FeatureServer write path, so it
@@ -432,7 +432,7 @@ Open these demo URLs in a browser and inspect the named fields:
   `policies.entitlements[].active` is `true`; the manifest has no top-level `license`
   object.
 
-For REQ-005, make an authenticated edit with the `@honua/sdk-js` FeatureLayer
+For REQ-005, make an authenticated edit with the `@honua/sdk` `HonuaFeatureLayer`
 client and confirm it persists on re-read; keep write credentials server-side.
 
 Acceptance (#1688): Public Safety Ops connects a live incident feed; dispatch geocoding
@@ -499,22 +499,24 @@ SensorThings, scene catalogs, or ImageServer metadata. Do not invent one. Verify
 those surfaces through their native clients:
 
 - Read the deployment manifest with
-  `HonuaControlPlaneClient.getCapabilityManifest()` from `@honua/sdk-js/control-plane`.
+  `GET /api/v1/capabilities/manifest` (the legacy
+  `HonuaControlPlaneClient.getCapabilityManifest()` helper from
+  `@honua/sdk-js/control-plane` is no longer exported by `@honua/sdk`).
   Require `licenseValid == true`, `licenseValidationState == "Disabled"`, and every
   `policies.entitlements[].active == true` (the demo runs `Licensing__Mode=Disabled`
   since 2026-10-24; before that it required `currentEdition == "Pro"` and `"Valid"`).
-- Use `SceneView.elevationProfile()`, `SceneView.viewshed()`, and
-  `SceneView.lineOfSight()` from `@honua/sdk-js/scene-workspace` for
-  `maui-terrain`. Use the generated API explorer for point elevation and
-  sun-shadow until typed SDK methods ship. The expected results are 10 profile
+- Use the generated API explorer or HTTP endpoints for elevation profile,
+  viewshed, line-of-sight, point elevation, and sun-shadow on `maui-terrain`
+  (the legacy `SceneView.*` helpers from `@honua/sdk-js/scene-workspace` are no
+  longer exported by `@honua/sdk`). The expected results are 10 profile
   samples, a numeric `visibleSampleCount`, a boolean `visible`, and a boolean
   `shadowCast`.
-- Use `SceneView.listScenes()` for the scene-catalog regression check; it must
-  return a scene list.
+- Query `GET /api/scenes` for the scene-catalog regression check; it must
+  return a scene list (replaces the removed `SceneView.listScenes()` helper).
 - Open `/sta/v1.1/` in a browser and confirm 404 (intentional, #2434).
 - Open `/rest/services/test_service/FeatureServer?f=json` in a browser and
   confirm 499 or 403, never 200.
-- Open `/rest/services/maui-imagery/ImageServer?f=json` in an ArcGIS-compatible
+- Open `/rest/services/maui-imagery/ImageServer?f=json` in a GeoServices REST-compatible
   client or browser. It is expected to time out before #2993 is deployed and to
   return metadata within the bounded budget afterward.
 

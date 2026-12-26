@@ -114,6 +114,6 @@ curl -s -o /dev/null -D - https://demo.honua.io/healthz/ready | grep -iE '^HTTP|
 # expect HTTP/2 200 and no x-honua-readiness-reason header after step 4
 ```
 
-Then run the live demo canary (`.github/workflows/live-canary.yml`) and the
-Studio live demo canary (honua-studio `live-demo-canary.yml`) against the
-deployed image.
+Then run the live demo canary (`.github/workflows/live-canary.yml`) against the
+deployed image. (The former `honua-studio` `live-demo-canary.yml` is retired;
+`honua-studio` is archived per ADR-0081.)
