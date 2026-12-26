@@ -6,11 +6,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import tempfile
 import urllib.request
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def digest(data: bytes) -> str:
@@ -19,12 +20,25 @@ def digest(data: bytes) -> str:
 
 def fetch(entry: dict, cache: Path) -> Path:
     target = cache / entry["filename"]
-    if not target.exists():
-        with urllib.request.urlopen(entry["url"], timeout=60) as response:
-            target.write_bytes(response.read())
-    if digest(target.read_bytes()) != entry["sha256"]:
+    if target.exists():
+        if digest(target.read_bytes()) != entry["sha256"]:
+            raise RuntimeError(f"locked input hash mismatch: {entry['filename']}")
+        return target
+    with urllib.request.urlopen(entry["url"], timeout=60) as response:
+        data = response.read()
+    if digest(data) != entry["sha256"]:
         raise RuntimeError(f"locked input hash mismatch: {entry['filename']}")
+    target.write_bytes(data)
     return target
+
+
+def safe_member(name: str) -> PurePosixPath:
+    if "\\" in name:
+        raise RuntimeError(f"unsafe wheel member path: {name}")
+    path = PurePosixPath(name)
+    if path.is_absolute() or ".." in path.parts or not path.parts:
+        raise RuntimeError(f"unsafe wheel member path: {name}")
+    return path
 
 
 def validate_repo_inputs(source: Path) -> None:
@@ -79,9 +93,13 @@ def main() -> None:
             wheel = fetch(entry, cache)
             with zipfile.ZipFile(wheel) as archive:
                 for member in archive.infolist():
-                    if member.is_dir() or member.filename.startswith(("/", "\\")) or ".." in Path(member.filename).parts:
+                    if member.is_dir():
                         continue
-                    archive.extract(member, stage)
+                    relative = safe_member(member.filename)
+                    target = stage.joinpath(*relative.parts)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(archive.read(member))
+                    os.chmod(target, 0o644)
         ca = fetch(lock["rdsCa"], cache)
         shutil.copyfile(ca, stage / "rds-global-bundle.pem")
         for name in ("handler.py", "migration-manifest.v2.json"):

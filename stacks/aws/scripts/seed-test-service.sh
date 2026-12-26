@@ -102,10 +102,24 @@ python3 -c "import json;print('    rows:',json.load(open('$tmp/create.out')).get
 PW="$(aws secretsmanager get-secret-value --region "$REGION" --secret-id "$ADMIN_SECRET" --query SecretString --output text)"
 
 echo "==> 2/3 publish ${SERVICE_NAME} via admin API"
-cat > "$tmp/publish.json" <<JSON
-{"schema":"public","table":"${TABLE}","layerName":"Test Layer","description":"Client compatibility certification layer","geometryColumn":"geometry","geometryType":"Point","srid":4326,"primaryKey":"objectid","fields":["objectid","name","description","status","count","ratio","uid","active"],"serviceName":"${SERVICE_NAME}","enabled":true}
-JSON
-publish_out="$(curl -fsS -X POST -H "X-API-Key: $PW" -H "Content-Type: application/json" \
+python3 - "$tmp/publish.json" "$TABLE" "$SERVICE_NAME" <<'PY'
+import json, sys
+out_path, table, service_name = sys.argv[1:4]
+json.dump({
+    "schema": "public",
+    "table": table,
+    "layerName": "Test Layer",
+    "description": "Client compatibility certification layer",
+    "geometryColumn": "geometry",
+    "geometryType": "Point",
+    "srid": 4326,
+    "primaryKey": "objectid",
+    "fields": ["objectid", "name", "description", "status", "count", "ratio", "uid", "active"],
+    "serviceName": service_name,
+    "enabled": True,
+}, open(out_path, "w", encoding="utf-8"))
+PY
+publish_out="$(curl -fsS --connect-timeout 10 --max-time 60 -X POST -H "X-API-Key: $PW" -H "Content-Type: application/json" \
   -d @"$tmp/publish.json" \
   "${BASE_URL}/api/v1/admin/connections/${CONNECTION_ID}/layers" || true)"
 echo "    $publish_out"
@@ -117,7 +131,7 @@ import json, sys
 definition = json.load(open(sys.argv[1], encoding="utf-8"))
 json.dump(definition["deployment"]["accessPolicy"], open(sys.argv[2], "w", encoding="utf-8"))
 PY
-curl -fsS -X PUT -H "X-API-Key: $PW" -H "Content-Type: application/json" \
+curl -fsS --connect-timeout 10 --max-time 60 -X PUT -H "X-API-Key: $PW" -H "Content-Type: application/json" \
   -d @"$tmp/access.json" \
   "${BASE_URL}/api/v1/admin/services/${SERVICE_NAME}/access-policy" >/dev/null
 echo "    protected access policy applied."
