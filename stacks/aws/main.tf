@@ -254,7 +254,6 @@ module "honua" {
     # therefore NOT emitted; they are listed here so nobody re-adds them
     # (defaults checked at honua-server 4709145):
     #   MultiTenancy__Enabled=true, MultiTenancy__DefaultTenantId=public,
-    #   RateLimiting__IncludeHeaders=true, RateLimiting__UseDistributedRateLimiting=true,
     #   FileStorage__AwsS3__ForcePathStyle=false, Cors__AllowCredentials=false,
     #   Limits__Connections__RequestTimeout=00:01:00,
     #   StudioAiProxy__Providers__bedrock__Region=us-west-2 (studio-ai.tf).
@@ -285,9 +284,9 @@ module "honua" {
     # override bounded at 1 MiB; do not truncate features to fit the default.
     Limits__Tiles__MaxTileSize = "1048576"
 
-    RateLimiting__Enabled                      = "true"
-    RateLimiting__GlobalRequestsPerMinute      = "300"
-    Geoprocessing__Executors__MaxArtifactBytes = "1048576"
+    RateLimiting__General__Enabled                 = "true"
+    RateLimiting__General__GlobalRequestsPerMinute = "300"
+    Geoprocessing__Executors__MaxArtifactBytes     = "1048576"
     # Allow the API Gateway custom domain as a valid host
     HostValidation__AllowedHosts__1 = "demo.honua.io"
 
