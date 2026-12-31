@@ -14,7 +14,7 @@ reprojected to EPSG:4326 (vectors) / EPSG:3857 (rasters) with GDAL
 
 ## Vector layers (PostGIS tables, FeatureServer + OGC API Tiles MVT)
 
-Pipeline per layer: ArcGIS REST → ogr2ogr (Maui Nui bbox `-spat`, reproject,
+Pipeline per layer: GeoServices REST → ogr2ogr (Maui Nui bbox `-spat`, reproject,
 `-makevalid`, FlatGeobuf) → S3 staging (`staging-nui/`, ContentType
 `application/flatgeobuf` — the import MIME allowlist rejects S3's default
 `binary/octet-stream`) → `POST /api/v1/admin/import/upload-url`
@@ -35,7 +35,7 @@ old extent. The raster availability stubs (`maui_*_meta` + their features
 rows, layers 7–9) carry the coverage bbox and were updated to the Maui Nui
 envelope.
 
-| Service (and OGC collection) | FeatureServer layer | Features (Maui Nui) | Source (geodata.hawaii.gov ArcGIS REST) | Vintage | License |
+| Service (and OGC collection) | FeatureServer layer | Features (Maui Nui) | Source (geodata.hawaii.gov GeoServices REST) | Vintage | License |
 |---|---|---|---|---|---|
 | maui-parcels | /rest/services/maui-parcels/FeatureServer/1 | 51,245 | ParcelsZoning/MapServer/30 "Maui County Parcels" | county data May 2025 | Public domain (Hawaii Statewide GIS / County of Maui) |
 | maui-zoning | /rest/services/maui-zoning/FeatureServer/2 | 3,274 | ParcelsZoning/MapServer/33 "County Zoning - County of Maui" | July 2025 | Public domain (County of Maui) |
@@ -48,7 +48,7 @@ envelope.
 Processing notes:
 - Flood simplified `-simplify 0.000005`; SLR fetched with server-side
   `maxAllowableOffset=0.00002` + `geometryPrecision=6` and 1-feature pages
-  (the full statewide multipolygons overflow the ArcGIS JSON writer), then
+  (the full statewide multipolygons overflow the GeoServices JSON writer), then
   `-simplify 0.00002` (~2 m).
 - The Honua file-import writes `imported_<table>` (id, properties JSONB,
   geometry); flattened tables (`maui_parcels` etc.) expose label/popup fields
@@ -86,7 +86,7 @@ Processing notes:
 | Service | Route | Source | Processing | License |
 |---|---|---|---|---|
 | maui-hillshade | /rest/services/maui-hillshade/ImageServer/tile/{z}/{y}/{x} | USGS 3DEP 1/3 arc-second, 5 tiles covering Maui Nui (s3://prd-tnm/.../n21w156, n21w157, n21w158, n22w157, n22w158) | gdalwarp → 20 m EPSG:3857 → gdaldem hillshade -z 1.3 → 6 chunks ≤8 MB → POST /api/v1/admin/import/raster → ST_Tile(256) | Public domain (USGS) |
-| maui-terrain | /terrain/maui-terrain/{z}/{x}/{y}.png (Mapbox Terrain-RGB) | same 3DEP DEM | 20 m DEM resampled to 80 m (terrain endpoint samples per-pixel; 80 m + 256-px DB tiles + EXTERNAL TOAST storage keeps database latency tolerable) → 2 chunks → raster import → ST_Tile(256) | Public domain (USGS) |
+| maui-terrain | /terrain/maui-terrain/{z}/{x}/{y}.png (Terrain-RGB) | same 3DEP DEM | 20 m DEM resampled to 80 m (terrain endpoint samples per-pixel; 80 m + 256-px DB tiles + EXTERNAL TOAST storage keeps database latency tolerable) → 2 chunks → raster import → ST_Tile(256) | Public domain (USGS) |
 | maui-imagery | /rest/services/maui-imagery/ImageServer/tile/{z}/{y}/{x} | NAIP 2021 Hawaii 60 cm via NOAA Digital Coast (coastalimagery.blob.core.windows.net/digitalcoast/HI_NAIP_2021_9668, provider VRTs, EPSG:26904+26905) | gdalwarp overview reads → 20 m RGB EPSG:3857 → 16 chunks ≤8 MB → raster import → ST_Tile(256) | Public domain (USDA NAIP) |
 
 DB-side raster post-processing (postgis-bootstrap Lambda maintenance mode):
