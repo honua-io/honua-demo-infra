@@ -297,7 +297,7 @@ A Pro license unblocks the three remaining Pro-gated demo areas. Entitlement key
 | Reverse geocoding    | `geocoding.reverse`                   | Pro         |
 | Geocoding failover   | `geocoding.failover`                  | Pro         |
 
-> Editing note: only the **Esri GeoServices FeatureServer** write surface
+> Editing note: only the **GeoServices REST FeatureServer** write surface
 > (`applyEdits`) is Pro (`editing.featureserver-edits`). Editing via the **open
 > protocols** (OGC API Features mutations, WFS-T, OData CRUD/`$batch`, gRPC) is
 > Community and ungated. The editing demo exercises the FeatureServer write path, so it
@@ -514,7 +514,7 @@ those surfaces through their native clients:
 - Open `/sta/v1.1/` in a browser and confirm 404 (intentional, #2434).
 - Open `/rest/services/test_service/FeatureServer?f=json` in a browser and
   confirm 499 or 403, never 200.
-- Open `/rest/services/maui-imagery/ImageServer?f=json` in an ArcGIS-compatible
+- Open `/rest/services/maui-imagery/ImageServer?f=json` in a GeoServices REST-compatible
   client or browser. It is expected to time out before #2993 is deployed and to
   return metadata within the bounded budget afterward.
 
@@ -611,20 +611,20 @@ path.
    just because the Lambda alias was rolled back — they cost nothing extra idle beyond
    the endpoint's fixed per-hour charge.
 
-**Data-source note:** results come from **Esri** (the iac PR's default; `Here` is the
-other option), not OpenStreetMap — this is a full provider swap, not a drop-in
+**Data-source note:** results come from the module's default commercial
+provider (`amazon_location_data_source` selects the other one), not OpenStreetMap — this is a full provider swap, not a drop-in
 replacement with identical results. Coverage, address formatting, and attribution
 differ from Nominatim.
 
 **Cost:** `com.amazonaws.us-west-2.geo.places` VPC interface endpoint ~$7–8/month
 (single-AZ, same pricing as the
-existing Secrets Manager endpoint) + Amazon Location's per-request Esri pricing tier
+existing Secrets Manager endpoint) + Amazon Location's per-request pricing tier
 (low single dollars/month at demo traffic volumes). No NAT gateway (~$33/mo avoided),
 no new compute.
 
 ### 1a. Fallback — NAT gateway + Nominatim (not the chosen path; kept for reference)
 
-If Amazon Location is ever rejected (e.g. Esri/HERE data-licensing concerns, or the
+If Amazon Location is ever rejected (e.g. data-licensing concerns, or the
 place index proves unreliable), the fallback is what this runbook originally proposed:
 
 - **NAT Gateway egress.** Add a public NAT Gateway with an Elastic IP in a public
