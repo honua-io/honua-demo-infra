@@ -514,7 +514,7 @@ those surfaces through their native clients:
 - Open `/sta/v1.1/` in a browser and confirm 404 (intentional, #2434).
 - Open `/rest/services/test_service/FeatureServer?f=json` in a browser and
   confirm 499 or 403, never 200.
-- Open `/rest/services/maui-imagery/ImageServer?f=json` in a GeoServices-compatible
+- Open `/rest/services/maui-imagery/ImageServer?f=json` in a GeoServices REST-compatible
   client or browser. It is expected to time out before #2993 is deployed and to
   return metadata within the bounded budget afterward.
 
