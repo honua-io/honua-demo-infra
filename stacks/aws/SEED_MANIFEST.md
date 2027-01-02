@@ -48,7 +48,7 @@ envelope.
 Processing notes:
 - Flood simplified `-simplify 0.000005`; SLR fetched with server-side
   `maxAllowableOffset=0.00002` + `geometryPrecision=6` and 1-feature pages
-  (the full statewide multipolygons overflow the GeoServices JSON writer), then
+  (the full statewide multipolygons overflow the GeoServices REST JSON writer), then
   `-simplify 0.00002` (~2 m).
 - The Honua file-import writes `imported_<table>` (id, properties JSONB,
   geometry); flattened tables (`maui_parcels` etc.) expose label/popup fields
